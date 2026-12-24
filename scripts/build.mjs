@@ -43,7 +43,8 @@ async function buildInto(target) {
   const files = [];
   for await (const f of walk(target)) {
     const rel = posixRel(target, f);
-    if (rel !== 'sw.js') files.push(rel);
+    // Nome com ponto no início (.well-known) fica fora: o GitHub Pages não publica, e um 404 na lista desliga o modo sem internet.
+    if (rel !== 'sw.js' && !/(^|\/)\./.test(rel)) files.push(rel);
   }
   const sw = (await readFile(join(target, 'sw.js'), 'utf8'))
     .replace('__BUILD__', String(Date.now()))

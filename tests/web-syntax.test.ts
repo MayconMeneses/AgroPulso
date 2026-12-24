@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
@@ -21,6 +21,17 @@ test('HARD: o pacote final (dist/app.js) montado pelo build tem sintaxe válida'
   assert.equal(build.status, 0, build.stderr);
   const r = spawnSync(process.execPath, ['--check', 'dist/app.js'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
+});
+
+// A publicação no GitHub Pages descarta arquivos e pastas que começam com ponto. Um só arquivo da lista dando 404 faz o
+// navegador descartar a instalação inteira, e o app deixa de abrir sem internet. Usa o dist/ gerado pelo teste acima.
+test('HARD: a lista de arquivos do modo sem internet só tem o que a publicação entrega', () => {
+  const list = /const APP_FILES = (\[.*?\]);/.exec(readFileSync('dist/sw.js', 'utf8'))?.[1];
+  assert.ok(list, 'lista não encontrada em dist/sw.js');
+  const files = JSON.parse(list) as string[];
+  assert.deepEqual(files.filter((f) => /(^|\/)\./.test(f)), [], 'arquivo com ponto não é publicado');
+  assert.deepEqual(files.filter((f) => !existsSync(join('dist', f))), [], 'arquivo da lista não existe');
+  for (const f of ['index.html', 'app.js', 'styles.css', 'components.css', 'guard.js', 'vendor/sql-wasm.js', 'vendor/sql-wasm.wasm']) assert.ok(files.includes(f), `falta ${f}`);
 });
 
 test('HARD: o app procura versão nova assim que abre, e não só ao voltar de outro app', () => {
