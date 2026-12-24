@@ -2,7 +2,7 @@
 
 # AgroPulso
 
-Caderno de campo digital para produtores rurais do Brasil. Funciona sem internet, com os dados no aparelho de quem usa. **Em desenvolvimento: ainda não foi usado por nenhum produtor real.**
+Caderno de campo digital para produtores rurais do Brasil. Funciona sem internet, com os dados no aparelho de quem usa. **Situação: finalizado.** Ainda não foi usado por nenhum produtor real.
 
 **Demonstração publicada:** [abrir o AgroPulso](https://agropulso.mmsystem.tech) · [ver capturas do manual](https://github.com/MayconMeneses/AgroPulso/tree/main/docs/manual/img)
 
@@ -17,7 +17,7 @@ Caderno de campo digital para produtores rurais do Brasil. Funciona sem internet
   <a href="docs/manual/img/11-relatorio.png"><img src="docs/manual/img/11-relatorio.png" alt="Relatório do AgroPulso" width="48%"></a>
 </p>
 
-<sub>As imagens são capturas ilustrativas do manual. Clique em qualquer tela para abri-la em tamanho original. O projeto continua em desenvolvimento e ainda não foi validado com produtores reais.</sub>
+<sub>As imagens são capturas ilustrativas do manual. Clique em qualquer tela para abri-la em tamanho original. O projeto está finalizado e ainda não foi validado com produtores reais.</sub>
 
 ## O que existe hoje
 Registra propriedades, talhões (opcionais), culturas, safras com estados, atividades de campo (com foto), despesas, entradas de caixa, colheitas, vendas e recebimentos. Mostra o resultado parcial de cada safra, gera relatório em PDF e CSV e faz cópia de segurança dos dados em um arquivo. Estado detalhado e o que **não** foi verificado: [docs/reports](docs/reports).
