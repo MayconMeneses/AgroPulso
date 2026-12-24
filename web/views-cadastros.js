@@ -9,7 +9,7 @@ import { createUnit, listUnits, setConversion } from './app/domain/units.js';
 import { FUSOS } from './views-guia.js';
 import { licencaBlock } from './licenca.js';
 import { localBlock } from './views-local.js';
-import { form, h, icon, openSheet, say } from './ui.js';
+import { form, h, icon, openSheet, privacyLink, say } from './ui.js';
 
 
 // Cadastros em blocos: cada bloco mostra o que já existe e abre uma gaveta para adicionar.
@@ -78,5 +78,5 @@ export async function cadastros(db, rerender) {
   return [licencaBlock(rerender), local, h('div', { class: 'cad-grid' }, blocks.map(([ic, title, names, open], i) => h('section', { class: `panel ${i % 2 ? 'alt' : ''}`.trim() },
     h('div', { class: 'cad-head' }, icon(ic), h('h2', {}, title)),
     names.length ? h('div', { class: 'names' }, names.map((n) => h('span', {}, n))) : h('p', { class: 'muted small' }, 'Nenhum ainda.'),
-    h('button', { class: 'btn', type: 'button', onclick: open }, icon('registrar'), 'Adicionar'))))];
+    h('button', { class: 'btn', type: 'button', onclick: open }, icon('registrar'), 'Adicionar')))), privacyLink()];
 }

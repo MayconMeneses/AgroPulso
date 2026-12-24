@@ -73,6 +73,7 @@ export async function buildReport(db: Database, f: ReportFilters): Promise<Repor
 
   const summary: [string, string][] = [
     ['Custo registrado (soma das despesas da safra, sem mão de obra familiar)', formatMoney(r.custoRegistradoCents)],
+    ...(r.custoPorArea ? [[`Custo registrado por ${r.custoPorArea.unitName} (área declarada)`, formatMoney(r.custoPorArea.cents)] as [string, string]] : []),
     ['Mão de obra familiar (fora do custo registrado)', formatMoney(r.maoDeObraFamiliarCents)],
     ['Vendas registradas', formatMoney(r.receitaVendasCents)],
     ['Recebido', formatMoney(r.recebidoCents)],

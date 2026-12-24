@@ -7,3 +7,14 @@
   if (!framed) { document.documentElement.className += ' live'; return; }
   try { window.top.location = window.self.location.href; } catch (e) { /* moldura com sandbox: segue escondida */ }
 })();
+
+// Tema antes de a página aparecer, para não piscar escuro em aparelho claro. Mesmo critério do app.js. Separado da proteção
+// acima: se algo aqui falhar, fica o tema escuro do CSS e a página continua funcionando.
+(function () {
+  try {
+    var theme = null;
+    try { theme = localStorage.getItem('theme'); } catch (e) { /* sem armazenamento: segue o aparelho */ }
+    if (theme !== 'light' && theme !== 'dark') theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) { /* fica o padrão do CSS */ }
+})();

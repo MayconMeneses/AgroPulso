@@ -1,7 +1,7 @@
 /* Tokens (docs/product/DIRECAO_VISUAL.md) e casca do app: topo enxuto, barra flutuante no celular, trilho lateral no computador. */
 :root {
   --bg: #050a07; --surface: #0b1410; --surface-2: #101d16; --text: #e6f2ea; --muted: #8fa89a;
-  --primary: #2be37f; --on-primary: #04110a; --accent: #19d3c5; --warn: #f5b83d; --danger: #ff6b6b;
+  --primary: #2be37f; --on-primary: #04110a; --accent: #19d3c5; --expense: #19d3c5; --warn: #f5b83d; --danger: #ff6b6b;
   --line: #1b2b22; --field-line: #4f7a63; --glow: rgba(43, 227, 127, .22); --grid: rgba(43, 227, 127, .05);
   --warn-bg: #241b08; --err-bg: #2a1010; --ok-bg: #0d2216; --focus: #19d3c5; --shadow: rgba(0, 0, 0, .55);
   --beat: 3.2s; /* o mesmo ritmo move o nome da marca e o resultado da safra */
@@ -9,12 +9,12 @@
   /* Formas: o vocabulário todo do app. Cartão e bloco de ação são os maiores e se espelham; avisos e campos são os menores. */
   --r-card: 28px 8px 28px 8px; --r-card-alt: 8px 28px 8px 28px;
   --r-note: 4px 18px 4px 18px; --r-note-alt: 18px 4px 18px 4px; --r-field: 14px 4px 14px 4px; --r-pill: 99px;
-  --dock-h: 76px; color-scheme: dark;
+  --dock-h: 84px; color-scheme: dark;
 }
 /* O app.js sempre grava data-theme="dark" ou "light" (o modo automático segue o sistema por JavaScript). */
 :root[data-theme="light"] {
   --bg: #f4f8f5; --surface: #ffffff; --surface-2: #eaf3ed; --text: #0a1a12; --muted: #4a5f54;
-  --primary: #0b7a3e; --on-primary: #ffffff; --accent: #0a7a72; --warn: #8a5a00; --danger: #b3261e;
+  --primary: #0b7a3e; --on-primary: #ffffff; --accent: #0a7a72; --expense: #b45309; --warn: #8a5a00; --danger: #b3261e;
   --line: #cfdcd3; --field-line: #6b8576; --glow: rgba(11, 122, 62, .16); --grid: rgba(11, 122, 62, .06);
   --warn-bg: #fff3dc; --err-bg: #fde8e8; --ok-bg: #e4f4e9; --focus: #0b57d0; --shadow: rgba(10, 26, 18, .22); color-scheme: light;
 }
@@ -28,6 +28,7 @@ body {
 }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 8px; top: 8px; background: var(--surface); padding: 8px; z-index: 60; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+main:focus-visible { outline: none; } /* o app leva o foco ao conteúdo ao trocar de tela; não é um controle, e a moldura cercava a página toda */
 .shell { min-height: 100dvh; padding-bottom: calc(var(--dock-h) + 24px + env(safe-area-inset-bottom)); }
 
 /* Topo: marca, nome da seção, estado da rede e tema. Sem barra de abas. */
@@ -45,19 +46,21 @@ body {
 .badge { display: none; padding: 3px 12px; border-radius: var(--r-pill); border: 1px solid var(--line); font: .75rem var(--mono); color: var(--muted); }
 .badge::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--primary); margin-right: 8px; }
 .badge.off { display: inline-block; color: var(--warn); border-color: var(--warn); } .badge.off::before { background: var(--warn); }
-.icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
+.icon-btn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; }
 .icon-btn:hover { border-color: var(--primary); }
 .ico { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Barra flutuante (celular): só a seção atual mostra o nome; as outras são ícones de 44 px. */
-.dock { position: fixed; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; display: flex; gap: 4px; padding: 6px;
+@media (max-width: 359px) { .topbar { padding-left: 10px; padding-right: 10px; gap: 8px; } .brand { gap: 6px; } .wordmark { font-size: .92rem; letter-spacing: .06em; } .section-title { font-size: .68rem; letter-spacing: .04em; } }
+
+/* Barra flutuante (celular): ícone com o nome embaixo, em todas as seções. Cabe em telas de 320 px. */
+.dock { position: fixed; left: 8px; right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 30; display: flex; gap: 0; padding: 5px;
   border-radius: 30px; background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1px solid var(--line); backdrop-filter: blur(16px);
   box-shadow: 0 14px 40px -12px var(--shadow), 0 0 0 1px var(--glow); }
-.dock button { flex: 1 1 0; min-width: 44px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 6px;
+.dock button { flex: 1 1 auto; min-width: 44px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 2px;
   border: 0; border-radius: 24px; background: transparent; color: var(--muted); cursor: pointer; font: inherit; }
-.dock button[aria-current="page"] { flex: 2.4 1 0; background: var(--primary); color: var(--on-primary); box-shadow: 0 0 22px -6px var(--primary); }
-.dock .label { display: none; font: 700 .72rem var(--mono); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
-@media (min-width: 400px) { .dock button[aria-current="page"] .label { display: inline; } }
+.dock button[aria-current="page"] { background: var(--primary); color: var(--on-primary); box-shadow: 0 0 22px -6px var(--primary); }
+.dock .label { font: 600 .68rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; white-space: nowrap; }
+@media (min-width: 400px) { .dock .label { font-size: .75rem; } }
 
 /* Computador: a barra vira trilho lateral com ícone e nome. */
 @media (min-width: 900px) {
@@ -67,7 +70,7 @@ body {
     gap: 8px; padding: 22px 12px; border-radius: 0 34px 34px 0; border-width: 0 1px 0 0; }
   .dock button { flex: 0 0 auto; flex-direction: column; gap: 4px; min-height: 68px; border-radius: 20px; padding: 8px 2px; }
   .dock button[aria-current="page"] { flex: 0 0 auto; }
-  .dock .label, .dock button[aria-current="page"] .label { display: block; font-size: .68rem; letter-spacing: .02em; }
+  .dock .label { font: 700 .68rem var(--mono); letter-spacing: .02em; text-transform: uppercase; }
   .badge { display: inline-block; }
   /* Na tela de boas-vindas a barra ainda está vazia: sem trilho, a página ocupa a largura toda. */
   .dock:empty { display: none; }

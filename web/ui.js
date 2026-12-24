@@ -155,6 +155,10 @@ export function emptyState(title, text, actions = []) {
     actions.length ? h('div', { class: 'row' }, actions.map(([label, fn, primary]) => h('button', { class: `btn ${primary ? 'primary' : ''}`.trim(), type: 'button', onclick: fn }, label))) : '');
 }
 
+export function privacyLink() {
+  return h('p', { class: 'muted small' }, h('a', { class: 'link', href: 'privacidade.html' }, 'Privacidade: o que fica no aparelho e o que sai dele'));
+}
+
 export function chip(label, active, onclick) {
   return h('button', { class: 'chip', type: 'button', 'aria-pressed': active ? 'true' : 'false', onclick }, label);
 }

@@ -57,7 +57,7 @@ export async function painel(db, rerender, go) {
     picker,
     h('div', { class: 'bento' },
       hero,
-      stat('Custo registrado', formatMoney(r.custoRegistradoCents), `Mão de obra familiar (fora do custo): ${formatMoney(r.maoDeObraFamiliarCents)}`),
+      stat('Custo registrado', formatMoney(r.custoRegistradoCents), `${r.custoPorArea ? `Por ${r.custoPorArea.unitName}: ${formatMoney(r.custoPorArea.cents)} (área declarada). ` : ''}Mão de obra familiar (fora do custo): ${formatMoney(r.maoDeObraFamiliarCents)}`),
       stat('Vendas registradas', formatMoney(r.receitaVendasCents)),
       stat('Recebido', formatMoney(r.recebidoCents)),
       stat('A receber', formatMoney(r.aReceberCents), '', 'alt', 'calculado'),

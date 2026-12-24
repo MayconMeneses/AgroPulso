@@ -6,6 +6,7 @@ import { importBackup, MAX_BACKUP_CHARS } from './app/backup/import.js';
 import { buildReport, toCsv } from './app/reports/csv.js';
 import { buildLaborReport } from './app/reports/labor.js';
 import { toPdf } from './app/reports/pdf.js';
+import { addShareButton, shareFile } from './compartilhar.js';
 import { download, emptyState, fail, form, h, icon, say } from './ui.js';
 
 // O perfil fica em app_meta e é a mesma fonte que app.js usa ao abrir o banco.
@@ -24,15 +25,18 @@ export async function relatorio(db, rerender, go) {
     { name: 'kind', label: 'Qual relatório', type: 'select', options: [['obra', 'Mão de obra por pessoa']], placeholder: 'Relatório completo da safra' },
     { name: 'fmt', label: 'Formato', type: 'select', options: [['pdf', 'PDF'], ['csv', 'Planilha CSV']], placeholder: 'PDF' },
   ], 'Gerar relatório', async (v) => {
+    const enviar = takeShare();
     if (!v.cycle) { say('Escolha a safra.', 'err'); return; }
     const filters = { cycleId: v.cycle, from: v.from || undefined, to: v.to || undefined };
     const obra = v.kind === 'obra';
     const data = obra ? await buildLaborReport(db, filters) : await buildReport(db, filters);
     const base = obra ? 'mao-de-obra-agropulso' : 'relatorio-agropulso';
-    if (v.fmt === 'csv') download(`${base}.csv`,  new TextEncoder().encode(toCsv(data)), 'text/csv;charset=utf-8');
-    else download(`${base}.pdf`, toPdf(data), 'application/pdf');
+    const file = v.fmt === 'csv' ? [`${base}.csv`, new TextEncoder().encode(toCsv(data)), 'text/csv'] : [`${base}.pdf`, toPdf(data), 'application/pdf'];
+    if (enviar) { if (await shareFile(...file)) say('Relatório enviado.'); return; }
+    download(...file);
     say('Relatório gerado. Ele repete os filtros, as unidades e o que ficou fora do cálculo.');
   });
+  const takeShare = addShareButton(f, 'Compartilhar relatório');
   return [h('section', { class: 'panel' }, h('h2', {}, 'Relatório'), f)];
 }
 
@@ -54,7 +58,7 @@ export async function backup(db, rerender) {
   const aviso = persisted ? '' : h('div', { class: 'callout' }, 'Este navegador não garantiu a guarda permanente dos dados. Ele pode apagá-los se faltar espaço ou se você limpar os dados do site. Baixe uma cópia com frequência.');
   const espacoInfo = await espaco();
   const restore = form([
-    { name: 'file', label: 'Arquivo de backup (.json)', type: 'file' },
+    { name: 'file', label: 'Arquivo de backup (.json ou .txt)', type: 'file' },
     { name: 'pass', label: 'Senha do backup', hint: 'só se a cópia foi protegida com senha', type: 'password' },
     { name: 'sure', label: 'Entendo que isto SUBSTITUI todos os dados deste aparelho', type: 'checkbox' },
   ], 'Restaurar backup', async (v) => {
@@ -92,19 +96,29 @@ export async function backup(db, rerender) {
     { name: 'pass', label: 'Senha', hint: `pelo menos ${MIN_PASSPHRASE} caracteres`, type: 'password' },
     { name: 'again', label: 'Repita a senha', type: 'password' },
   ], 'Baixar cópia protegida', async (v) => {
+    const enviar = takeShareCopy();
     if (v.pass !== v.again) { say('As duas senhas não são iguais.', 'err'); return; }
     const text = await encryptBackup(await exportBackup(db), v.pass);
-    download(`agropulso-backup-protegido-${today()}.json`, new TextEncoder().encode(text), 'application/json');
+    const bytes = new TextEncoder().encode(text);
+    // Ao compartilhar vai como .txt: os navegadores não aceitam enviar .json. O conteúdo é o mesmo e a restauração aceita os dois.
+    if (enviar) {
+      if (!(await shareFile(`agropulso-backup-protegido-${today()}.txt`, bytes, 'text/plain'))) return;
+      await markBackupDone(db);
+      say('Cópia protegida enviada. Anote a senha: sem ela, não existe como abrir este arquivo.');
+      return;
+    }
+    download(`agropulso-backup-protegido-${today()}.json`, bytes, 'application/json');
     await markBackupDone(db);
     say('Cópia protegida gerada. Anote a senha: sem ela, não existe como abrir este arquivo.');
   });
+  const takeShareCopy = addShareButton(protectedCopy, 'Compartilhar cópia protegida');
   return [h('div', { class: 'bento' },
     h('section', { class: 'panel w6' }, h('h2', {}, 'Guardar uma cópia'), aviso, espacoInfo,
       h('p', {}, 'Seus dados ficam só neste aparelho. Se ele quebrar ou o navegador limpar os dados, sem cópia não dá para recuperar.'),
       h('button', { class: 'btn primary', type: 'button', onclick: async () => {
         try { download(`agropulso-backup-${today()}.json`, new TextEncoder().encode(await exportBackup(db)), 'application/json'); await markBackupDone(db); say('Cópia gerada. Guarde o arquivo em local seguro: ele contém seus dados financeiros e não tem senha.'); } catch (e) { fail(e); }
       } }, icon('backup'), 'Baixar cópia dos dados'),
-      h('details', {}, h('summary', {}, 'Cópia com senha (mais segura)'),
+      h('details', {}, h('summary', {}, 'Cópia com senha (mais segura, dá para compartilhar)'),
         h('p', { class: 'muted small' }, 'O arquivo fica cifrado: quem pegar não lê nada sem a senha. Se você esquecer a senha, a cópia não abre mais, e eu não tenho como recuperar.'), protectedCopy)),
     h('section', { class: 'panel alt w6' }, h('h2', {}, 'Restaurar'), restore))];
 }

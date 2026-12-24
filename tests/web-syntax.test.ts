@@ -41,6 +41,26 @@ test('HARD: o app procura versão nova assim que abre, e não só ao voltar de o
   assert.ok(i > 0 && lines[i + 1]?.startsWith('check();'), 'depois do setInterval deve haver uma chamada imediata de check()');
 });
 
+test('HARD: a pessoa é avisada quando o app não consegue ser guardado para uso sem internet', () => {
+  const app = readFileSync('web/app.js', 'utf8');
+  assert.match(readFileSync('web/index.html', 'utf8'), /id="offline"[^>]*role="alert"[^>]*hidden/);
+  assert.match(app, /'serviceWorker' in navigator\)\) \{ offlineProblem\(true\)/, 'navegador sem suporte');
+  assert.match(app, /state === 'redundant' && !reg\.active\) offlineProblem\(true\)/, 'instalação descartada');
+  assert.match(app, /if \(!old\?\.active\) offlineProblem\(true\)/, 'registro recusado');
+});
+
+test('HARD: a página de privacidade cita todo serviço de fora que o app usa e pode ser aberta pelo app', () => {
+  const page = readFileSync('web/privacidade.html', 'utf8');
+  const csp = /content="(default-src 'self'[^"]*)"/.exec(readFileSync('web/index.html', 'utf8'))?.[1] ?? '';
+  const nomes: Record<string, RegExp> = { 'api.open-meteo.com': /Open-Meteo/, 'tile.openstreetmap.org': /OpenStreetMap/ };
+  const hosts = [...csp.matchAll(/https:\/\/([^\s;]+)/g)].map((m) => m[1] as string);
+  assert.equal(hosts.length, 2);
+  for (const host of hosts) assert.match(page, nomes[host] ?? /servico-novo-nao-citado/, `${host} não está na página de privacidade`);
+  assert.match(page, /default-src 'none'/);
+  assert.match(readFileSync('web/ui.js', 'utf8'), /href: 'privacidade\.html'/);
+  assert.ok(existsSync('dist/privacidade.html'));
+});
+
 test('HARD: a barra lateral vazia (tela de boas-vindas) não deixa um quadro sobrando no computador', () => {
   const css = readFileSync('web/styles.css', 'utf8');
   assert.match(css, /\.dock:empty\s*\{\s*display:\s*none/);

@@ -43,10 +43,10 @@ h3 { font: 600 .78rem var(--mono); letter-spacing: .1em; text-transform: upperca
 /* Gráfico de linha */
 .lines { width: 100%; height: auto; max-height: 220px; display: block; overflow: visible; }
 .lines .axis { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; } .lines .ln { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.2s ease-out .15s forwards; }
-.line-sale { stroke: var(--primary); } .line-exp { stroke: var(--accent); } .area-sale { fill: var(--glow); stroke: none; opacity: .5; }
-.dot-sale { fill: var(--primary); } .dot-exp { fill: var(--accent); } .bar-label { fill: var(--muted); font: 8px var(--mono); }
+.line-sale { stroke: var(--primary); } .line-exp { stroke: var(--expense); } .area-sale { fill: var(--glow); stroke: none; opacity: .5; }
+.dot-sale { fill: var(--primary); } .dot-exp { fill: var(--expense); } .bar-label { fill: var(--muted); font: 8px var(--mono); }
 .legend { display: flex; gap: 14px; font: .72rem var(--mono); color: var(--muted); } .legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
-.legend .l-sale { background: var(--primary); } .legend .l-exp { background: var(--accent); }
+.legend .l-sale { background: var(--primary); } .legend .l-exp { background: var(--expense); }
 .timeline { list-style: none; margin: 8px 0 0; padding: 0 0 0 16px; border-left: 2px solid var(--line); } .timeline li { position: relative; padding: 4px 0 10px 14px; }
 .timeline li::before { content: ""; position: absolute; left: -23px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid var(--primary); }
 .callout { padding: 10px 14px; margin: 8px 0; border-radius: var(--r-note); border-left: 4px solid var(--warn); background: var(--warn-bg); color: var(--warn); }
@@ -88,6 +88,7 @@ th { font: .7rem var(--mono); letter-spacing: .08em; text-transform: uppercase; 
 details > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font: 600 .78rem var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 /* Aviso de versão nova */
 .update { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; margin: 4px 0 12px; border-radius: var(--r-note); border-left: 4px solid var(--accent); background: var(--ok-bg); font-weight: 600; }
+.update.warn { border-left-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
 .update[hidden] { display: none; }
 .update span { flex: 1 1 200px; }
 .panel + .bento { margin-top: 14px; }
@@ -114,6 +115,10 @@ details > summary { cursor: pointer; min-height: 44px; display: flex; align-item
 .solo-box { max-width: 420px; text-align: center; }
 .solo-box img { border-radius: 24px; }
 .solo-box .btn { margin-top: 12px; }
+.link { color: var(--accent); display: inline-block; padding: 10px 0; }
+.texto { max-width: 720px; margin: 0 auto; padding: 20px 16px 48px; }
+.texto h1 { font-size: 1.7rem; } .texto h2 { margin-top: 1.8em; } .texto li { margin-bottom: .5em; }
+.texto a.btn { text-decoration: none; } form .btn + .btn { margin-top: 8px; }
 /* Primeiros passos, avisos e telas vazias */
 .guia .passos { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 10px; }
 .guia .passos li { display: flex; gap: 12px; align-items: flex-start; opacity: .7; }

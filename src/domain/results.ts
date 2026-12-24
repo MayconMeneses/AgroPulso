@@ -30,6 +30,7 @@ export interface CycleResult {
   vendido: UnitTotal[];
   produtividade: Productivity[] | null;
   semProdutividadeMotivo: string | null;
+  custoPorArea: { unitName: string; cents: number } | null; // custo registrado / área declarada do talhão
   areaDeclaradaMicro: number | null;
   areaMedidaMicro: number | null;
   resultadoParcialCents: number | null; // receita de vendas menos custo registrado; "parcial" sempre
@@ -123,12 +124,18 @@ export async function cycleResult(db: Database, cycleId: string): Promise<CycleR
   let semProdutividadeMotivo: string | null = null;
   let areaDeclaradaMicro: number | null = null;
   let areaMedidaMicro: number | null = null;
+  let custoPorArea: CycleResult['custoPorArea'] = null;
   if (c.plot_id === null) {
     semProdutividadeMotivo = 'A safra ainda não tem talhão com área informada';
   } else {
     const p = (await db.all('select p.area_declared_micro, p.area_measured_micro, u.name as unit_name from plot p left join unit u on u.id = p.area_unit_id where p.id = ?', [c.plot_id]))[0];
     areaDeclaradaMicro = p?.area_declared_micro == null ? null : Number(p.area_declared_micro);
     areaMedidaMicro = p?.area_measured_micro == null ? null : Number(p.area_measured_micro);
+    // Mesma regra da produtividade: usa a área declarada. Sem custo ou sem área, não há número (nunca vira zero).
+    if (areaDeclaradaMicro !== null && areaDeclaradaMicro > 0 && custoRegistradoCents > 0) {
+      const den = BigInt(areaDeclaradaMicro);
+      custoPorArea = { unitName: String(p?.unit_name), cents: Number((BigInt(custoRegistradoCents) * BigInt(MICRO) * 2n + den) / (den * 2n)) };
+    }
     if (areaDeclaradaMicro === null) semProdutividadeMotivo = 'O talhão não tem área declarada';
     else if (colhido.length === 0) semProdutividadeMotivo = 'Sem colheita registrada';
     else {
@@ -184,6 +191,7 @@ export async function cycleResult(db: Database, cycleId: string): Promise<CycleR
     vendido,
     produtividade,
     semProdutividadeMotivo,
+    custoPorArea,
     areaDeclaradaMicro,
     areaMedidaMicro,
     resultadoParcialCents,

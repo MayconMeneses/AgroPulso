@@ -12,7 +12,7 @@ import { painel } from './views-painel.js';
 import { backup, relatorio } from './views-relatorio.js';
 import { registrar } from './views-registrar.js';
 import { safras } from './views-safras.js';
-import { animatedMark, fail, form, h, icon, prefGet, prefSet, say } from './ui.js';
+import { animatedMark, fail, form, h, icon, prefGet, prefSet, privacyLink, say } from './ui.js';
 
 // [id, rótulo completo, rótulo curto da barra]
 const TABS = [['painel', 'Painel', 'Painel'], ['registrar', 'Registrar', 'Registrar'], ['safras', 'Safras', 'Safras'], ['estoque', 'Estoque', 'Estoque'], ['cadastros', 'Cadastros', 'Cadastros'], ['relatorio', 'Relatório e cópia dos dados', 'Relatório']];
@@ -23,13 +23,16 @@ let author = '';
 
 // Preferências de tela: só conveniência. Se o navegador bloquear o armazenamento, o app segue funcionando.
 
-// A identidade do app é preto e verde: o padrão é o tema escuro. "Automático" segue o sistema; "Claro" fica à escolha da pessoa.
+// Sem escolha salva, o app segue o tema do aparelho (claro é mais fácil de ler no sol). Quem já escolheu continua com a sua escolha.
+// O guard.js aplica a mesma regra antes de a página aparecer, para a tela não piscar escura.
 const systemLight = matchMedia('(prefers-color-scheme: light)');
 const THEMES = [['dark', 'Escuro', 'escuro'], ['light', 'Claro', 'claro'], ['auto', 'Automático', 'auto']];
-let theme = THEMES.some(([k]) => k === prefGet('theme')) ? prefGet('theme') : 'dark';
+let theme = THEMES.some(([k]) => k === prefGet('theme')) ? prefGet('theme') : 'auto';
 const themeBtn = document.getElementById('theme');
 function applyTheme() {
-  document.documentElement.dataset.theme = theme === 'auto' ? (systemLight.matches ? 'light' : 'dark') : theme;
+  const shown = theme === 'auto' ? (systemLight.matches ? 'light' : 'dark') : theme;
+  document.documentElement.dataset.theme = shown;
+  document.querySelector('meta[name="theme-color"]').content = shown === 'light' ? '#f4f8f5' : '#050a07'; // barra do celular na cor do fundo
   const [, name, ic] = THEMES.find(([k]) => k === theme);
   themeBtn.replaceChildren(icon(ic));
   themeBtn.setAttribute('aria-label', `Tema: ${name}. Toque para trocar`);
@@ -40,17 +43,27 @@ systemLight.addEventListener('change', () => { if (theme === 'auto') applyTheme(
 applyTheme();
 
 const net = document.getElementById('net');
+let offlineBroken = false; // true quando o aparelho não conseguiu guardar o app para abrir sem internet
 function showNet() {
-  net.textContent = navigator.onLine ? 'Com internet' : 'Sem internet: tudo continua funcionando';
+  net.textContent = navigator.onLine ? 'Com internet' : offlineBroken ? 'Sem internet: não feche o app' : 'Sem internet: tudo continua funcionando';
   net.className = navigator.onLine ? 'badge' : 'badge off';
 }
 addEventListener('online', showNet);
 addEventListener('offline', showNet);
 showNet();
 
+// Se o app não puder ser guardado no aparelho, a pessoa precisa saber antes de ir para o campo, e não quando ficar sem sinal.
+function offlineProblem(broken) {
+  offlineBroken = broken;
+  const box = document.getElementById('offline');
+  box.hidden = !broken;
+  box.replaceChildren(...(broken ? [h('span', {}, 'Este aparelho ainda não consegue abrir o AgroPulso sem internet. O que você já anotou está salvo. Antes de ir para um lugar sem sinal, toque em "Tentar de novo".'), h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Tentar de novo')] : []));
+  showNet();
+}
+
 const nav = document.getElementById('nav');
 function drawNav() {
-  nav.replaceChildren(...TABS.map(([id, label, short]) => h('button', { type: 'button', 'aria-label': label, 'aria-current': id === tab ? 'page' : null, onclick: () => { tab = id; say(''); render(); } }, icon(id), h('span', { class: 'label' }, short))));
+  nav.replaceChildren(...TABS.map(([id, label, short]) => h('button', { type: 'button', 'aria-label': label, 'aria-current': id === tab ? 'page' : null, onclick: () => go(id) }, icon(id), h('span', { class: 'label' }, short))));
   document.getElementById('section-title').textContent = TABS.find(([id]) => id === tab)[1];
 }
 
@@ -63,7 +76,7 @@ async function render() {
   try {
     const strip = licenseStrip(go);
     main.replaceChildren(...(strip ? [strip] : []), ...(await VIEWS[tab](db, () => render())));
-    if (!main.contains(document.activeElement)) main.focus();
+    if (!main.contains(document.activeElement)) main.focus({ preventScroll: true }); // sem rolar: os avisos do alto precisam aparecer
   } catch (e) {
     fail(e);
   }
@@ -89,7 +102,7 @@ async function askAuthor() {
         }
         author = name;
         resolve();
-      })));
+      }), privacyLink()));
   });
 }
 
@@ -109,7 +122,7 @@ async function ownDatabase() {
 // ela baixa em segundo plano e o app mostra um aviso; só troca de código quando a pessoa toca em "Atualizar".
 // Os dados já estão gravados no aparelho a cada registro, então recarregar não perde nada.
 function watchUpdates() {
-  if (!('serviceWorker' in navigator)) return;
+  if (!('serviceWorker' in navigator)) { offlineProblem(true); return; }
   const box = document.getElementById('update');
   let accepted = false;
   const offer = (worker) => {
@@ -120,6 +133,9 @@ function watchUpdates() {
   const policy = window.trustedTypes?.createPolicy('agropulso', { createScriptURL: (u) => { if (u !== 'sw.js') throw new TypeError('script não permitido'); return u; } });
   navigator.serviceWorker.register(policy ? policy.createScriptURL('sw.js') : 'sw.js').then((reg) => {
     if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+    // Primeira instalação: se um arquivo faltar, o navegador descarta tudo sem avisar (estado "redundant").
+    const first = reg.active ? null : reg.installing;
+    first?.addEventListener('statechange', () => { if (first.state === 'redundant' && !reg.active) offlineProblem(true); else if (first.state === 'activated') offlineProblem(false); });
     reg.addEventListener('updatefound', () => {
       const w = reg.installing;
       w?.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) offer(w); });
@@ -129,7 +145,11 @@ function watchUpdates() {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     setInterval(check, 60 * 60 * 1000);
     check(); // ao abrir o app também: sem isto, o iPhone só procurava versão nova ao voltar de outro app
-  }).catch((e) => console.warn('Sem modo offline:', e));
+  }).catch(async (e) => {
+    console.warn('Sem modo offline:', e);
+    const old = await navigator.serviceWorker.getRegistration().catch(() => undefined);
+    if (!old?.active) offlineProblem(true);
+  });
   // Só recarrega depois que a pessoa aceitou: a primeira instalação também troca o controlador e não deve recarregar.
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (accepted) location.reload(); });
 }

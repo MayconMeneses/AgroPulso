@@ -12,6 +12,7 @@ import { assignPlot, createPlot } from '../src/domain/plots.ts';
 import { correctHarvest, correctSale, listHarvests, listSales, recordHarvest, recordReceipt, recordSale } from '../src/domain/production.ts';
 import { cycleResult } from '../src/domain/results.ts';
 import { createUnit } from '../src/domain/units.ts';
+import { buildReport } from '../src/reports/csv.ts';
 import { freshDb } from './helpers.ts';
 
 async function rejectsWith(p: Promise<unknown>, code: string) {
@@ -194,6 +195,30 @@ test('colheita em unidades diferentes nunca é somada', async () => {
   await recordHarvest(s.db, { cycleId: s.cycle.id, harvestedOn: '2027-02-02', quantityMicro: 30_000_000, unitId: s.kg.id, author: 'M' });
   const r = await cycleResult(s.db, s.cycle.id);
   assert.deepEqual(r.colhido.map((x) => [x.unitName, x.quantityMicro]), [['kg', 30_000_000], ['saca', 2_000_000]]);
+});
+
+test('custo por área: só com custo e área declarada, arredonda no centavo e deixa a mão de obra familiar fora', async () => {
+  const s = await setup();
+  await recordEntry(s.db, despesa(s, { amountCents: 100_000 }));
+  await recordEntry(s.db, despesa(s, { amountCents: 50_000, familyLabor: true }));
+  assert.equal((await cycleResult(s.db, s.cycle.id)).custoPorArea, null); // sem talhão
+  const semArea = await createPlot(s.db, { farmId: s.farm.id, name: 'Sem área' });
+  await assignPlot(s.db, s.cycle.id, s.cycle.version, semArea.id);
+  assert.equal((await cycleResult(s.db, s.cycle.id)).custoPorArea, null); // talhão sem área
+  const tres = await createPlot(s.db, { farmId: s.farm.id, name: 'Três', areaDeclaredMicro: 3_000_000, areaMeasuredMicro: 2_000_000, areaUnitId: s.ha.id });
+  await assignPlot(s.db, s.cycle.id, s.cycle.version + 1, tres.id);
+  assert.deepEqual((await cycleResult(s.db, s.cycle.id)).custoPorArea, { unitName: 'ha', cents: 33_333 }); // 1000,00 / 3
+  await recordEntry(s.db, despesa(s, { amountCents: 100_000 }));
+  assert.deepEqual((await cycleResult(s.db, s.cycle.id)).custoPorArea, { unitName: 'ha', cents: 66_667 }); // 2000,00 / 3 arredonda para cima
+  const resumo = (await buildReport(s.db, { cycleId: s.cycle.id })).summary;
+  assert.deepEqual(resumo.find(([k]) => k.startsWith('Custo registrado por')), ['Custo registrado por ha (área declarada)', 'R$ 666,67']);
+});
+
+test('custo por área: área sem custo não vira zero', async () => {
+  const s = await setup();
+  const t = await createPlot(s.db, { farmId: s.farm.id, name: 'T', areaDeclaredMicro: 1_000_000, areaUnitId: s.ha.id });
+  await assignPlot(s.db, s.cycle.id, s.cycle.version, t.id);
+  assert.equal((await cycleResult(s.db, s.cycle.id)).custoPorArea, null);
 });
 
 test('produtividade só com área declarada; área medida aparece e a divergência é avisada', async () => {
