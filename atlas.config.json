@@ -1,0 +1,20 @@
+{
+  "titulo": { "pt-BR": "Arquitetura: AgroPulso", "en": "Architecture: AgroPulso" },
+  "grupos": {
+    "telas": { "nome": { "pt-BR": "Telas", "en": "Screens" }, "cor": "#78b8f0" },
+    "regras": { "nome": { "pt-BR": "Regras de negócio", "en": "Business rules" }, "cor": "#a48ee8" },
+    "dados": { "nome": { "pt-BR": "Dados", "en": "Data" }, "cor": "#f2ab4b" },
+    "testes": { "nome": { "pt-BR": "Testes", "en": "Tests" }, "cor": "#e58aa5" },
+    "apoio": { "nome": { "pt-BR": "Ferramentas", "en": "Tools" }, "cor": "#9fb0c4" }
+  },
+  "modulos": [
+    { "nome": { "pt-BR": "Tela", "en": "Screen" }, "grupo": "telas", "caminhos": ["web"] },
+    { "nome": { "pt-BR": "Regras do campo", "en": "Farm rules" }, "grupo": "regras", "caminhos": ["src/domain"] },
+    { "nome": { "pt-BR": "Relatórios", "en": "Reports" }, "grupo": "regras", "caminhos": ["src/reports"] },
+    { "nome": { "pt-BR": "Armazenamento", "en": "Storage" }, "grupo": "dados", "caminhos": ["src/storage"] },
+    { "nome": { "pt-BR": "Cópia de segurança", "en": "Backup" }, "grupo": "dados", "caminhos": ["src/backup"] },
+    { "nome": { "pt-BR": "Migrações", "en": "Migrations" }, "grupo": "dados", "caminhos": ["src/migrations"] },
+    { "nome": { "pt-BR": "Testes", "en": "Tests" }, "grupo": "testes", "caminhos": ["tests"] },
+    { "nome": { "pt-BR": "Montagem", "en": "Build" }, "grupo": "apoio", "caminhos": ["scripts"] }
+  ]
+}
